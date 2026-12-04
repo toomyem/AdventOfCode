@@ -1,13 +1,21 @@
 import utils.Day;
+import utils.Input;
 
-import java.io.BufferedReader;
-import java.io.FileReader;
 import java.io.IOException;
 import java.util.Arrays;
 
 import static utils.Logger.info;
 
 class Day04 implements Day {
+  public void solve() throws IOException {
+    var lines = Input.readAllLines("inputs/input04.txt");
+
+    var result1 = lines.stream().mapToInt(this::count).sum();
+    var result2 = count(lines.stream().reduce("", (a, b) -> a + b));
+    info("Part 1: " + result1);
+    info("Part 2: " + result2);
+  }
+
   boolean matches(char[] pattern, String line) {
     var i = 0;
     while (i < line.length()) {
@@ -44,15 +52,5 @@ class Day04 implements Day {
       i++;
     }
     return i;
-  }
-
-  public void solve() throws IOException {
-    BufferedReader reader = new BufferedReader(new FileReader("inputs/input04.txt"));
-    var lines = reader.readAllLines();
-
-    var result1 = lines.stream().mapToInt(this::count).sum();
-    var result2 = count(lines.stream().reduce("", (a, b) -> a + b));
-    info("Part 1: " + result1);
-    info("Part 2: " + result2);
   }
 }

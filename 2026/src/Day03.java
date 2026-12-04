@@ -1,8 +1,7 @@
 import utils.Day;
+import utils.Input;
 import utils.Pos;
 
-import java.io.BufferedReader;
-import java.io.FileReader;
 import java.io.IOException;
 import java.util.HashSet;
 import java.util.List;
@@ -11,9 +10,19 @@ import java.util.function.BiFunction;
 import static utils.Logger.info;
 
 class Day03 implements Day {
-  private HashSet<Pos> getBoard(BufferedReader reader) throws IOException {
+  public void solve() throws IOException {
+    var lines = Input.readAllLines("inputs/input03.txt");
+    var board = createBoard(lines);
+
+    var result1 = board.stream().mapToInt(p -> countRectangles(board, p, this::straight)).sum();
+    var result2 = board.stream().mapToInt(p -> countRectangles(board, p, this::rotated)).sum();
+
+    info("Part 1: " + result1);
+    info("Part 2: " + result2);
+  }
+
+  HashSet<Pos> createBoard(List<String> lines) throws IOException {
     var board = new HashSet<Pos>();
-    var lines = reader.readAllLines();
     var y = 0;
     for (var line : lines) {
       var x = line.indexOf('#');
@@ -44,16 +53,5 @@ class Day03 implements Day {
 
   List<Pos> rotated(HashSet<Pos> board, Pos p) {
     return board.stream().filter(pos -> pos.x() > p.x() && pos.y() >= p.y()).toList();
-  }
-
-  public void solve() throws IOException {
-    BufferedReader reader = new BufferedReader(new FileReader("inputs/input03.txt"));
-    var board = getBoard(reader);
-
-    var result1 = board.stream().mapToInt(p -> countRectangles(board, p, this::straight)).sum();
-    var result2 = board.stream().mapToInt(p -> countRectangles(board, p, this::rotated)).sum();
-
-    info("Part 1: " + result1);
-    info("Part 2: " + result2);
   }
 }

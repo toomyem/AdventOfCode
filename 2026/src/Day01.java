@@ -1,7 +1,6 @@
 import utils.Day;
+import utils.Input;
 
-import java.io.BufferedReader;
-import java.io.FileReader;
 import java.io.IOException;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -11,8 +10,7 @@ import static utils.Logger.info;
 
 class Day01 implements Day {
   public void solve() throws IOException {
-    BufferedReader reader = new BufferedReader(new FileReader("inputs/input01.txt"));
-    var numbers = reader.readAllLines().stream()
+    var numbers = Input.readAllLines("inputs/input01.txt").stream()
             .mapToInt(Integer::valueOf)
             .toArray();
     var map = new HashMap<Integer, Integer>();
@@ -20,7 +18,7 @@ class Day01 implements Day {
       map.put(n, map.getOrDefault(n, 0) + 1);
     }
     var mostCommon3 = map.entrySet().stream()
-            .sorted((a, b) -> b.getValue() - a.getValue())
+            .sorted((a, b) -> Integer.compare(b.getValue(), a.getValue()))
             .limit(3)
             .mapToInt(Map.Entry::getKey)
             .toArray();
