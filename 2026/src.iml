@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<module version="4">
+  <component name="NewModuleRootManager">
+    <output url="file://$MODULE_DIR$/../2026/out/production/aoc" />
+    <output-test url="file://$MODULE_DIR$/../2026/out/test/aoc" />
+    <exclude-output />
+    <content url="file://$MODULE_DIR$/../2026/src">
+      <sourceFolder url="file://$MODULE_DIR$/../2026/src" isTestSource="false" />
+    </content>
+    <orderEntry type="jdk" jdkName="azul-25" jdkType="JavaSDK" />
+    <orderEntry type="sourceFolder" forTests="false" />
+  </component>
+</module>
