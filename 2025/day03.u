@@ -1,0 +1,33 @@
+day03.findJoltage : Nat -> [Nat] -> Nat
+day03.findJoltage k lst =
+  use Nat -
+  use Optional getOrBug
+  findMax : Nat -> [Nat] -> Text
+  findMax k lst =
+    use Nat == toText
+    use Text ++
+    d = List.maximum (dropRight k lst) |> getOrBug "no max?"
+    if k == 0 then toText d
+    else
+      rest = List.dropUntil (v -> v == d) lst
+      toText d ++ findMax (k - 1) rest
+  findMax (k - 1) lst |> Nat.fromText |> getOrBug "no?"
+
+day03.main : '{IO, Exception} ()
+day03.main =
+  do
+    use Nat toText
+    use day03 solve
+    (puzzle, expected) = getPuzzle 3
+    input =
+      puzzle
+        |> skipEmptyLines
+        |> List.map (v -> Text.chunk 1 v |> List.filterMap Nat.fromText)
+    printSolution (Part 1) expected toText do solve 2 input
+    printSolution (Part 2) expected toText do solve 12 input
+
+day03.solve : Nat -> [[Nat]] -> Nat
+day03.solve k input = List.map (findJoltage k) input |> Nat.sum
+
+---- Anything below this line is ignored by Unison.
+

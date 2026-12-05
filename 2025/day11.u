@@ -1,0 +1,107 @@
+ability day11.Counter where
+  get : {day11.Counter} Nat
+  increase : {day11.Counter} ()
+
+day11.countPaths : Map Text [Text] -> Text -> Text -> Nat
+day11.countPaths map from dest =
+  use List foldLeft
+  use Map getOrElse
+  use Nat +
+  use Text !=
+  nodes = topologicalSort map from
+  init = Map.empty
+  foldLeft
+    (cases
+      steps, node ->
+        outputs = getOrElse [] node map
+        foldLeft
+          (cases
+            s, n ->
+              v = getOrElse 1 node s
+              Map.putWith (+) n v s) steps outputs)
+    init
+    (List.dropWhile (n -> n != from) nodes)
+    |> getOrElse 0 dest
+
+day11.findWay :
+  Map Text [Text] -> Text -> Text -> [Text] ->{IO, Exception, day11.Counter} ()
+day11.findWay map from dest avoid =
+  use List :+ contains
+  use Text ++ ==
+  search node visited =
+    if contains node visited
+      || contains node avoid then ()
+    else
+      v2 = visited :+ node
+      if node == dest then
+        increase
+        printLine
+          ("Found path: "
+            ++ Text.join "," v2
+            ++ " > "
+            ++ Nat.toText Counter.get)
+      else
+        outputs = Map.getOrElse [] node map
+        List.foreach (o -> search o v2) outputs
+  search from []
+
+day11.findWayOut :
+  Map Text [Text] -> Text -> [Text] -> Nat ->{day11.Counter} ()
+day11.findWayOut map node visited k =
+  use List :+
+  use Nat +
+  use Text ++ ==
+  if List.contains node visited then ()
+  else
+    if node == "out" then increase
+    else
+      outputs = Map.getOrBug node ("missing " ++ node) map
+      v2 = visited :+ node
+      List.foreach (o -> day11.findWayOut map o v2 (k + 1)) outputs
+
+day11.main : '{IO, Exception} ()
+day11.main = do
+  use Nat toText
+  (puzzle, expected) = getPuzzle 11
+  input = puzzle |> day11.prepareInput
+  printSolution (Part 1) expected toText do day11.solve1 input
+  printSolution (Part 2) expected toText do day11.solve2 input
+
+day11.prepareInput : [Text] -> Map Text [Text]
+day11.prepareInput puzzle =
+  puzzle |> skipEmptyLines |> List.foldLeft
+    (cases
+      map, line ->
+        match captureAll (Pattern.capture (some patterns.letter)) line with
+          node +: outputs -> Map.insert node outputs map
+          []              -> bug "empty?") Map.empty
+
+day11.solve1 : Map Text [Text] -> Nat
+day11.solve1 input = countPaths input "you" "out"
+
+day11.solve2 : Map Text [Text] -> Nat
+day11.solve2 input =
+  use Nat * +
+  countPaths input "svr" "fft"
+    * countPaths input "fft" "dac"
+    * countPaths input "dac" "out"
+    + countPaths input "svr" "dac"
+      * countPaths input "dac" "fft"
+      * countPaths input "fft" "out"
+
+day11.topologicalSort : Map Text [Text] -> Text -> [Text]
+day11.topologicalSort map node = withInitialValue (Set.empty, []) do
+  use List +:
+  use Store get
+  dfs node =
+    (visited, found) = get
+    if Set.contains node visited then ()
+    else
+      Store.put (Set.insert node visited, found)
+      List.foreach dfs (Map.getOrElse [] node map)
+      Store.modify cases (visited, found) -> (visited, node +: found)
+  dfs node
+  get |> at2
+
+---- Anything below this line is ignored by Unison.
+

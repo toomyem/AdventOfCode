@@ -1,0 +1,171 @@
+type day10.Puzzle
+  = { lights : [Nat], moves : [[Nat]], levels : [Nat] }
+
+type day10.Steps
+  = Found Nat
+  | NoWay
+
+day10.add : [Nat] -> [Nat] -> [Nat]
+day10.add state move =
+  List.foldLeft
+    (cases
+      state, i ->
+        modifyAt i Nat.increment state |> Optional.getOrBug "modify failed")
+    state
+    move
+
+day10.main : '{IO, Exception} ()
+day10.main = do
+  (puzzle, expected) = getPuzzle 10
+  input = puzzle |> skipEmptyLines |> List.map parsePuzzle
+  printSolution (Part 2) expected Nat.toText do day10.solve2 input
+
+day10.parsePuzzle : Text -> Puzzle
+day10.parsePuzzle line =
+  use List at map
+  use Optional getOrBug
+  lights =
+    captureAll (captureWithin "[" "]") line
+      |> at 0
+      |> getOrBug "??"
+      |> toCharList
+      |> (map cases
+           ?# -> 1
+           _  -> 0)
+  moves = captureAll (captureWithin "(" ")") line |> map textToList
+  levels =
+    captureAll (captureWithin "{" "}") line
+      |> at 0
+      |> getOrBug "??"
+      |> textToList
+  Puzzle lights moves levels
+
+day10.solve1 : [Puzzle] ->{IO, Exception} Nat
+day10.solve1 input =
+  input
+    |> List.indexed
+    |> (List.map cases (p, k) -> solvePuzzle k day10.swap (lights p) (moves p))
+    |> Nat.sum
+
+day10.solve2 : [Puzzle] ->{IO, Exception} Nat
+day10.solve2 input =
+  input
+    |> List.indexed
+    |> (List.map cases
+         (p, k) -> solvePuzzleAlt k day10.add (levels p) (moves p))
+    |> Nat.sum
+
+day10.solvePuzzle :
+  Nat
+  -> ([Nat] ->{g1} i ->{g} [Nat])
+  -> [Nat]
+  -> [i]
+  ->{g, g1, IO, Exception} Nat
+day10.solvePuzzle k func dest moves =
+  use List map
+  use Nat + == >
+  use Store get
+  use Text ++
+  isDest state = List.equals (==) state dest
+  isValid state =
+    true || (List.zip state dest |> (List.any cases (s, d) -> s > d))
+  solve : [Nat] -> [[Nat]] -> ()
+  solve state path =
+    use List :+
+    use Nat <=
+    n = get
+    k = List.size path
+    if isValid state && k <= n
+      && Boolean.not (List.contains state path) then
+      if isDest state then
+        printLine
+          ("Found, n: "
+            ++ Nat.toText k
+            ++ ", path: "
+            ++ (path :+ state |> map util.toText |> Text.join "|"))
+        Store.put k
+      else
+        List.foreach
+          (cases
+            move ->
+              ns = func state move
+              solve ns (path :+ state)) moves
+    else ()
+  zero = map (_ -> 0) dest
+  withInitialValue 10 do
+    use Nat toText
+    solve zero []
+    v = get
+    printLine ("[" ++ toText (k + 1) ++ "] === Found: " ++ toText v)
+    v
+
+day10.solvePuzzleAlt :
+  Nat
+  -> ([Nat] ->{g1} i ->{g} [Nat])
+  -> [Nat]
+  -> [i]
+  ->{g, g1, IO, Exception} Nat
+day10.solvePuzzleAlt k func dest moves =
+  use List :+ map
+  use Map insert
+  use Nat + <= ==
+  use Store modify
+  use Text ++
+  isDest state = List.equals (==) state dest
+  isValid state = List.zip state dest |> (List.any cases (s, d) -> s <= d)
+  solve : [Nat] -> [[Nat]] -> Steps
+  solve state path =
+    match Map.get state Store.get with
+      Some v -> v
+      None ->
+        if isValid state
+          && Boolean.not (List.contains state path) then
+          if isDest state then
+            printLine
+              ("Found, n: "
+                ++ Nat.toText (List.size path)
+                ++ ", path: "
+                ++ (path :+ state |> map util.toText |> Text.join "|"))
+            modify (insert state (Found 0))
+            Found 0
+          else
+            m =
+              List.filterMap
+                (cases
+                  move ->
+                    ns = func state move
+                    solve ns (path :+ state) |> (cases
+                      Found v -> Some v
+                      NoWay   -> None)) moves |> List.minimum
+            match m with
+              Some v ->
+                printLine
+                  ("state: "
+                    ++ util.toText state
+                    ++ " -> "
+                    ++ Nat.toText (v + 1))
+                modify (insert state (Found (v + 1)))
+                Found (v + 1)
+              None -> NoWay
+        else NoWay
+  zero = map (_ -> 0) dest
+  withInitialValue Map.empty do match solve zero [] with
+    Found v ->
+      use Nat toText
+      printLine ("[" ++ toText (k + 1) ++ "] === Found: " ++ toText v)
+      v
+    NoWay   ->
+      printLine ("[" ++ Nat.toText (k + 1) ++ "] === Not found: ")
+      0
+
+day10.swap : [Nat] -> [Nat] -> [Nat]
+day10.swap state move =
+  List.foldLeft
+    (cases
+      state, i ->
+        modifyAt i (Nat.xor 1) state |> Optional.getOrBug "modify failed")
+    state
+    move
+
+---- Anything below this line is ignored by Unison.
+

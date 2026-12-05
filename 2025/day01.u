@@ -1,0 +1,45 @@
+day01.count : ((Int, Int) ->{𝕖} a ->{𝕖1} (Int, Int)) -> [a] ->{𝕖, 𝕖1} Int
+day01.count f lst = List.foldLeft f (+50, +0) lst |> at2
+
+day01.main : '{IO, Exception} ()
+day01.main = do
+  use Int toText
+  use day01 count
+  (puzzle, expected) = getPuzzle 1
+  input = puzzle |> skipEmptyLines |> List.map toNum
+  printSolution (Part 1) expected toText do count rotate1 input
+  printSolution (Part 2) expected toText do count rotate2 input
+
+day01.rotate1 : (Int, Int) -> Int -> (Int, Int)
+day01.rotate1 acc v =
+  use Int % + ==
+  (n, c) = acc
+  nn = (n + v) % +100
+  if nn == +0 then (nn, Int.increment c) else (nn, c)
+
+day01.rotate2 : (Int, Int) -> Int -> (Int, Int)
+day01.rotate2 acc v =
+  use Int + - < == > >= increment
+  restoreDown : Int -> Int -> (Int, Int)
+  restoreDown n c = match n with
+    n | n >= +100 -> restoreDown (n - +100) (increment c)
+    _ -> (n, c)
+  restoreUp : Int -> Int -> (Int, Int)
+  restoreUp n c = match n with
+    n 
+      | n < +0  -> restoreUp (n + +100) (increment c)
+      | n == +0 -> (n, increment c)
+    _ -> (n, c)
+  wrap : Int -> Int
+  wrap n = if n == +0 then +100 else n
+  (n, c) = acc
+  if v > +0 then restoreDown (n + v) c else restoreUp (wrap n + v) c
+
+day01.toNum : Text -> Int
+day01.toNum d = match Text.splitAt 1 d with
+  ("R", v) -> Int.fromText v |> Optional.getOrBug "error1"
+  ("L", v) -> (Int.fromText v |> Optional.getOrBug "error2") Int.* -1
+  _        -> bug ("error3: " Text.++ d)
+
+---- Anything below this line is ignored by Unison.
+

@@ -1,0 +1,58 @@
+day04.main : '{IO, Exception} ()
+day04.main = do
+  use Nat toText
+  (puzzle, expected) = getPuzzle 4
+  input = parseInput puzzle
+  printSolution (Part 1) expected toText do day04.solve1 input
+  printSolution (Part 2) expected toText do day04.solve2 input
+
+day04.parseInput : [Text] -> Set (Nat, Nat)
+day04.parseInput input =
+  use List indexed
+  use Nat +
+  split : Text -> Nat -> [(Nat, Nat)]
+  split row y =
+    Text.chunk 1 row |> indexed |> (List.filterMap cases
+      (row, x) ->
+        match row with
+          "@" -> Some (x + 1, y)
+          _   -> None)
+  input
+    |> skipEmptyLines
+    |> indexed
+    |> (List.flatMap cases (row, y) -> split row (y + 1))
+    |> Set.fromList
+
+day04.removablePapers : Set (Nat, Nat) -> Set (Nat, Nat)
+day04.removablePapers set =
+  use Nat + - <
+  neighbours : (Nat, Nat) -> [(Nat, Nat)]
+  neighbours = cases
+    (x, y) ->
+      [ (x - 1, y)
+      , (x + 1, y)
+      , (x, y - 1)
+      , (x, y + 1)
+      , (x - 1, y - 1)
+      , (x + 1, y - 1)
+      , (x - 1, y + 1)
+      , (x + 1, y + 1)
+      ]
+  countPapers : (Nat, Nat) -> Nat
+  countPapers v = List.count (v1 -> Set.contains v1 set) (neighbours v)
+  set |> Set.toList |> List.filter (p -> countPapers p < 4) |> Set.fromList
+
+day04.solve1 : Set (Nat, Nat) -> Nat
+day04.solve1 input = removablePapers input |> Set.size
+
+day04.solve2 : Set (Nat, Nat) -> Nat
+day04.solve2 input =
+  use Nat + ==
+  r = removablePapers input
+  match Set.size r with
+    n 
+      | n == 0    -> 0
+      | otherwise -> n + day04.solve2 (Set.deletes (Set.toList r) input)
+
+---- Anything below this line is ignored by Unison.
+

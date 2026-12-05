@@ -1,0 +1,70 @@
+type day05.Bracket
+  = Opening
+  | Closing
+
+day05.main : '{IO, Exception} ()
+day05.main = do
+  use Nat toText
+  (puzzle, expected) = getPuzzle 5
+  (ranges, ids) = day05.prepareInput puzzle
+  ranges2 = squashRanges ranges
+  printSolution (Part 1) expected toText do day05.solve1 ranges2 ids
+  printSolution (Part 2) expected toText do day05.solve2 ranges2
+
+day05.prepareInput : [Text] -> ([(Nat, Nat)], [Nat])
+day05.prepareInput puzzle =
+  use List +:
+  use Nat fromText
+  use Optional getOrBug
+  use Text !=
+  puzzle |> List.foldLeft
+    (cases
+      (ranges, ids), line ->
+        match splitOnText "-" line with
+          [r1, r2] ->
+            p1 = fromText r1 |> getOrBug "?1"
+            p2 = fromText r2 |> getOrBug "?2"
+            ((p1, p2) +: ranges, ids)
+          [v]      | v != "" -> (ranges, fromText v |> getOrBug "?3" +: ids)
+          _        -> (ranges, ids)) ([], [])
+
+day05.solve1 : [(Nat, Nat)] -> [Nat] -> Nat
+day05.solve1 input ids =
+  use Nat <= >=
+  List.count
+    (id -> List.any (cases (r1, r2) -> id >= r1 && id <= r2) input) ids
+
+day05.solve2 : [(Nat, Nat)] -> Nat
+day05.solve2 ranges =
+  use Nat + -
+  size r1 r2 = r2 - r1 + 1
+  ranges |> (List.map cases (r1, r2) -> size r1 r2) |> Nat.sum
+
+day05.squashRanges : [(Nat, Nat)] -> [(Nat, Nat)]
+day05.squashRanges input =
+  use List ++ +: foldLeft
+  use Nat + - < ==
+  order = cases
+    (p1, o1), (p2, o2) ->
+      p1 < p2 || p1 == p2 && o1 === Opening && o2 === Closing
+  prepareBrackets : [(Nat, Nat)] -> [(Nat, Bracket)]
+  prepareBrackets input =
+    input
+      |> foldLeft
+           (cases
+             brackets, (r1, r2) -> brackets ++ [(r1, Opening), (r2, Closing)])
+           []
+      |> sortWith order
+  input
+    |> prepareBrackets
+    |> foldLeft
+         (cases
+           (_, 0, ranges), (pos, Opening) -> (pos, 1, ranges)
+           (start, opened, ranges), (_, Opening) -> (start, opened + 1, ranges)
+           (start, 1, ranges), (pos, Closing) -> (0, 0, (start, pos) +: ranges)
+           (start, opened, ranges), (_, Closing) -> (start, opened - 1, ranges))
+         (0, 0, [])
+    |> at3
+
+---- Anything below this line is ignored by Unison.
+

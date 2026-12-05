@@ -1,0 +1,57 @@
+day07.main : '{IO, Exception} ()
+day07.main = do
+  use Nat toText
+  (puzzle, expected) = getPuzzle 7
+  (beams, splitters) = day07.prepareInput puzzle
+  printSolution (Part 1) expected toText do day07.solve1 beams splitters
+  printSolution (Part 2) expected toText do day07.solve2 beams splitters
+
+day07.prepareInput : [Text] -> (Set Nat, [Set Nat])
+day07.prepareInput puzzle =
+  use List :+ foldLeft
+  use Set empty insert
+  parseLine : (Set Nat, [Set Nat]) -> Text -> (Set Nat, [Set Nat])
+  parseLine = cases
+    (beams, splitters), line ->
+      (b, s) =
+        line |> Text.chunk 1 |> List.indexed |> foldLeft
+          (cases
+            (b, s), ("S", n) -> (insert n b, s)
+            (b, s), ("^", n) -> (b, insert n s)
+            (b, s), _        -> (b, s)) (beams, empty)
+      (b, splitters :+ s)
+  foldLeft parseLine (empty, []) puzzle
+
+day07.solve1 : Set Nat -> [Set Nat] -> Nat
+day07.solve1 beams splitters =
+  use Nat + -
+  use Set insert
+  updateState : (Nat, Set Nat) -> Set Nat -> (Nat, Set Nat)
+  updateState = cases
+    (splitted, beams), spl ->
+      update = cases
+        (c, b), n ->
+          if Set.contains n spl then
+            (c + 1, b |> insert (n - 1) |> insert (n + 1))
+          else (c, insert n b)
+      Set.foldLeft update (splitted, Set.empty) beams
+  List.foldLeft updateState (0, beams) splitters |> at1
+
+day07.solve2 : Set Nat -> [Set Nat] -> Nat
+day07.solve2 beams splitters =
+  updateState : Map Nat Nat -> Set Nat -> Map Nat Nat
+  updateState beams spl =
+    use Map putWith
+    use Nat + -
+    update = cases
+      b, n, v ->
+        if Set.contains n spl then
+          b |> putWith (+) (n - 1) v |> putWith (+) (n + 1) v
+        else putWith (+) n v b
+    Map.foldLeftWithKey update Map.empty beams
+  List.foldLeft updateState (Set.toMap (_ -> 1) beams) splitters
+    |> Map.values
+    |> Nat.sum
+
+---- Anything below this line is ignored by Unison.
+

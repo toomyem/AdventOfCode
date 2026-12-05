@@ -1,0 +1,95 @@
+day08.boxToCoords : Text -> (Nat, Nat, Nat)
+day08.boxToCoords box = match splitOnText "," box |> List.map Nat.fromText with
+  [Some x, Some y, Some z] -> (x, y, z)
+  _                        -> bug ("unexpected: " Text.++ box)
+
+day08.connect :
+  (Map Text Nat, Map Nat [Text])
+  -> (Text, Text)
+  -> (Map Text Nat, Map Nat [Text])
+day08.connect = cases
+  (boxMap, groupMap), edge ->
+    (b1, b2) = edge
+    use Map get insert
+    use Nat == toText
+    g1 = get b1 boxMap |> Optional.getOrBug ("? " Text.++ b1)
+    g2 = get b2 boxMap |> Optional.getOrBug ("? " Text.++ b2)
+    if g1 == g2 then (boxMap, groupMap)
+    else
+      use Map getOrBug
+      bg1 = getOrBug g1 ("1? " Text.++ toText g1) groupMap
+      bg2 = getOrBug g2 ("2? " Text.++ toText g2) groupMap
+      nbm = List.foldLeft (cases m, b -> insert b g1 m) boxMap bg2
+      ngm = groupMap |> Map.delete g2 |> insert g1 (bg1 List.++ bg2)
+      (nbm, ngm)
+
+day08.dist : (Text, Text) -> Int
+day08.dist = cases
+  (b1, b2) ->
+    (x1, y1, z1) = boxToCoords b1
+    (x2, y2, z2) = boxToCoords b2
+    use Int + - ^
+    use Nat toInt
+    d1 = (toInt x1 - toInt x2) ^ 2
+    d2 = (toInt y1 - toInt y2) ^ 2
+    d3 = (toInt z1 - toInt z2) ^ 2
+    d1 + d2 + d3
+
+day08.main : '{IO, Exception} ()
+day08.main =
+  do
+    use Nat toText
+    (puzzle, expected) = getPuzzle 8
+    input = skipEmptyLines puzzle
+    start = prepareStart input
+    edges = printPrepare do input |> allPairs |> sortBy dist
+    printSolution (Part 1) expected toText do
+      day08.solve1 start (List.take 1000 edges)
+    printSolution (Part 2) expected toText do day08.solve2 start edges
+
+day08.prepareInput : [Text] -> [(Nat, Nat, Nat)]
+day08.prepareInput puzzle =
+  use Text ++
+  toNat v = Nat.fromText v |> Optional.getOrBug ("? " ++ v)
+  toBox : Text -> (Nat, Nat, Nat)
+  toBox line = match splitOnText "," line with
+    [x, y, z] -> (toNat x, toNat y, toNat z)
+    _         -> bug ("unexpected: " ++ line)
+  puzzle |> skipEmptyLines |> List.map toBox
+
+day08.prepareStart : [Text] -> (Map Text Nat, Map Nat [Text])
+day08.prepareStart boxes =
+  use List indexed
+  use Map fromList
+  ( boxes |> indexed |> fromList
+  , boxes |> indexed |> (List.map cases (k, v) -> (v, [k])) |> fromList
+  )
+
+day08.solve1 : (Map Text Nat, Map Nat [Text]) -> [(Text, Text)] -> Nat
+day08.solve1 start edges =
+  use List foldLeft
+  use Nat * >=
+  groupMap = foldLeft day08.connect start edges |> at2
+  Map.values groupMap
+    |> List.map List.size
+    |> sortWith (>=)
+    |> List.take 3
+    |> foldLeft (*) 1
+
+day08.solve2 : (Map Text Nat, Map Nat [Text]) -> [(Text, Text)] -> Nat
+day08.solve2 start edges =
+  use Nat * ==
+  solve s = cases
+    edge +: rest ->
+      s2 = day08.connect s edge
+      gm = at2 s2
+      if Map.size gm == 1 then edge else solve s2 rest
+    []           -> ("?", "?")
+  edge = solve start edges
+  (b1, b2) = edge
+  (x1, _, _) = boxToCoords b1
+  (x2, _, _) = boxToCoords b2
+  x1 * x2
+
+---- Anything below this line is ignored by Unison.
+

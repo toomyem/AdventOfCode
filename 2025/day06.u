@@ -1,0 +1,49 @@
+day06.main : '{IO, Exception} ()
+day06.main =
+  do
+    use Nat toText
+    use day06 solve
+    (puzzle, expected) = getPuzzle 6
+    printSolution (Part 1) expected toText do solve (prepareNormalInput puzzle)
+    printSolution (Part 2) expected toText do
+      solve (prepareCephalopodInput puzzle)
+
+day06.prepareCephalopodInput : [Text] -> [[Text]]
+day06.prepareCephalopodInput puzzle =
+  use List map
+  use Nat ==
+  use Text != <= >=
+  isDigit c = c >= "0" && c <= "9"
+  bothDigits a b = isDigit a && isDigit b
+  puzzle
+    |> map (Text.chunk 1)
+    |> transpose
+    |> map (List.filter (ch -> ch != " "))
+    |> map
+         (lst -> groupWith bothDigits lst |> map (Text.join "") |> List.reverse)
+    |> List.split (a -> List.size a == 0)
+    |> map (List.flatMap (a -> a))
+
+day06.prepareNormalInput : [Text] -> [[Text]]
+day06.prepareNormalInput puzzle =
+  use List map
+  puzzle
+    |> map (captureAll (Pattern.capture (some nonspace)))
+    |> transpose
+    |> map List.reverse
+
+day06.solve : [[Text]] -> Nat
+day06.solve input =
+  use List map
+  use Nat * sum
+  toNat : [Text] -> [Nat]
+  toNat lst = map (a -> Nat.fromText a |> Optional.getOrBug "?") lst
+  calculate : [Text] -> Nat
+  calculate = cases
+    "+" +: rest -> toNat rest |> sum
+    "*" +: rest -> toNat rest |> List.foldLeft (*) 1
+    _           -> bug "unexpected"
+  input |> map calculate |> sum
+
+---- Anything below this line is ignored by Unison.
+

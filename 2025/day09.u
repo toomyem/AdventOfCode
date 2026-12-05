@@ -1,0 +1,128 @@
+type day09.Edge
+  = { a : Point, b : Point }
+
+type day09.Point
+  = { x : Int, y : Int }
+
+day09.Edge.fromPoints : (Point, Point) -> Edge
+day09.Edge.fromPoints = cases (a, b) -> Edge a b
+
+day09.edgesIntersect : Edge -> Edge -> Boolean
+day09.edgesIntersect = cases
+  Edge (Point a1x a1y) (Point a2x a2y), Edge (Point b1x b1y) (Point b2x b2y) ->
+    use Boolean not
+    use Int < == >
+    between : Int -> Int -> Int -> Boolean
+    between p a b = p > Int.min a b && p < Int.max a b
+    aVert = a1x == a2x
+    bVert = b1x == b2x
+    if aVert && bVert then false
+    else
+      if not aVert && not bVert then false
+      else
+        if aVert then
+          (cx, cy) = (a1x, b1y)
+          between cy a1y a2y && between cx b1x b2x
+        else
+          (cx, cy) = (b1x, a1y)
+          between cy b1y b2y && between cx a1x a2x
+
+day09.main : '{IO, Exception} ()
+day09.main = do
+  use Nat toText
+  (puzzle, expected) = getPuzzle 9
+  input = day09.prepareInput puzzle
+  printSolution (Part 1) expected toText do day09.solve1 input
+  printSolution (Part 2) expected toText do day09.solve2 input
+
+day09.onEdge : Point -> Edge -> Boolean
+day09.onEdge = cases
+  Point x y, Edge (Point ax ay) (Point bx by) ->
+    use Int <= == >=
+    between : Int -> Int -> Int -> Boolean
+    between p a b = p >= Int.min a b && p <= Int.max a b
+    if ax == bx then x == ax && between y ay by else y == ay && between x ax bx
+
+day09.Point.fromText : Text -> Point
+day09.Point.fromText line =
+  match splitOnText "," line |> List.map Int.fromText with
+    [Some x, Some y] -> Point x y
+    _                -> bug "Not expected"
+
+day09.Point.toText : Point -> Text
+day09.Point.toText = cases
+  Point x y -> Text.join "," [Int.toText x, Int.toText y]
+
+day09.pointInPolygon : Point -> [Edge] -> Boolean -> Boolean
+day09.pointInPolygon = cases
+  p, edges, inside ->
+    (Point x y) = p
+    match edges with
+      edge +: rest ->
+        (Edge p1 p2) = edge
+        use Int < == > >=
+        vert = Point.x p1 == Point.x p2
+        if onEdge p edge then true
+        else
+          swap =
+            (y >= Point.y p1 && y < Point.y p2
+              || y >= Point.y p2 && y < Point.y p1)
+              && vert
+              && Point.x p1 > x
+          day09.pointInPolygon
+            p rest (if swap then Boolean.not inside else inside)
+      [] -> inside
+
+day09.pointsToEdges : [Point] -> [Edge]
+day09.pointsToEdges points =
+  use List :+
+  List.zip
+    points (List.drop 1 points :+ (List.head points |> Optional.getOrBug "??"))
+    |> List.map fromPoints
+
+day09.polygonInPolygon : [Edge] -> [Edge] -> Boolean
+day09.polygonInPolygon p1 p2 =
+  if List.any (cases (e1, e2) -> edgesIntersect e1 e2) (List.crossJoin p1 p2) then
+    false
+  else
+    List.all
+      (p -> pointInPolygon p p2 false) (List.map (cases Edge p _ -> p) p1)
+
+day09.prepareInput : [Text] -> [Point]
+day09.prepareInput puzzle = puzzle |> skipEmptyLines |> List.map Point.fromText
+
+day09.solve1 : [Point] -> Nat
+day09.solve1 points =
+  points
+    |> allPairs
+    |> List.map toSize
+    |> List.maximum
+    |> Optional.getOrBug "Should find"
+
+day09.solve2 : [Point] -> Nat
+day09.solve2 points =
+  toRect : Point -> Point -> [Edge]
+  toRect = cases
+    Point x1 y1, Point x2 y2 ->
+      [Point x1 y1, Point x2 y1, Point x2 y2, Point x1 y2] |> pointsToEdges
+  edges = pointsToEdges points
+  valid : (Point, Point) -> Boolean
+  valid = cases (p1, p2) -> polygonInPolygon (toRect p1 p2) edges
+  points
+    |> allPairs
+    |> List.filter valid
+    |> List.map toSize
+    |> List.maximum
+    |> Optional.getOrBug "Should find"
+
+day09.toSize : (Point, Point) -> Nat
+day09.toSize = cases
+  (Point x1 y1, Point x2 y2) ->
+    use Int - abs
+    use Nat * +
+    d1 = (x1 - x2 |> abs) + 1
+    d2 = (y1 - y2 |> abs) + 1
+    d1 * d2
+
+---- Anything below this line is ignored by Unison.
+

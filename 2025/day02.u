@@ -1,0 +1,46 @@
+day02.invalidId1 : Nat -> Boolean
+day02.invalidId1 n =
+  use Nat /
+  use Text == slice
+  t = Nat.toText n
+  i = Text.size t
+  slice 0 (i / 2) t == slice (i / 2) i t
+
+day02.invalidId2 : Nat -> Boolean
+day02.invalidId2 n =
+  use Nat != % + /
+  use Text == size
+  t = Nat.toText n
+  invalid : Nat -> Boolean
+  invalid n =
+    if size t % n != 0 then false
+    else
+      match Text.chunk n t with
+        first +: rest -> List.all ((==) first) rest
+        _             -> bug "Empty list?"
+  Nat.range 1 (size t / 2 + 1) |> List.any invalid
+
+day02.main : '{IO, Exception} ()
+day02.main = do
+  use Nat toText
+  use day02 solve
+  (puzzle, expected) = getPuzzle 2
+  input = puzzle |> List.head |> Optional.getOrBug "Empty input?"
+  printSolution (Part 1) expected toText do solve input invalidId1
+  printSolution (Part 2) expected toText do solve input invalidId2
+
+day02.solve : Text -> (Nat ->{g} Boolean) ->{g, Exception} Nat
+day02.solve input f =
+  splitOnText "," input |> List.map (sumInRange f) |> Nat.sum
+
+day02.sumInRange : (Nat ->{g} Boolean) -> Text ->{g, Exception} Nat
+day02.sumInRange f range =
+  match splitOnText "-" range with
+    [r1, r2] ->
+      Nat.range (fromTextOrFail r1) (1 Nat.+ fromTextOrFail r2)
+        |> List.filter f
+        |> Nat.sum
+    _ -> bug "Unexpected"
+
+---- Anything below this line is ignored by Unison.
+

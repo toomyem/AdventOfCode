@@ -1,0 +1,122 @@
+type util.Part
+  = Part Nat
+
+util.downloadUrl : Text ->{IO, Exception} Text
+util.downloadUrl url =
+  use Text ++
+  session = getEnv "SESSION"
+  req =
+    HttpRequest.get (parseOrBug url)
+      |> HttpRequest.addHeader "Cookie" ("session=" ++ session)
+  Random.run do
+    systemfw_concurrent_7_3_0.Threads.run do
+      Http.run do
+        resp = Http.request req
+        match HttpResponse.status resp |> code with
+          404 -> Exception.raise (failure "Not found!" ()) ()
+          _   -> bodyText resp
+
+util.getExpected : Nat ->{IO, Exception} [Text]
+util.getExpected day =
+  use Nat > toText
+  use Text ++
+  extractExpectation : Text -> Optional Text
+  extractExpectation line =
+    captureAll (captureWithin "<code>" "</code>") line |> List.head
+  fileName = "expected" ++ toText day ++ ".txt"
+  file = FilePath fileName
+  if Boolean.not (FilePath.exists file)
+    && day > 0 then
+    body =
+      downloadUrl ("https://adventofcode.com/2025/day/" ++ toText day)
+        |> splitOnNewline
+        |> List.filter (Text.contains "Your puzzle answer was")
+        |> List.filterMap extractExpectation
+        |> Text.join "\n"
+    writeFileUtf8 file body
+    printLine ("Prepared expected file: " ++ fileName)
+  else ()
+  readFileUtf8 file |> splitOnNewline
+
+util.getPuzzle : Nat ->{IO, Exception} ([Text], [Text])
+util.getPuzzle day =
+  use Nat > toText
+  use Text ++
+  fileName = "input" ++ toText day ++ ".txt"
+  file = FilePath fileName
+  if Boolean.not (FilePath.exists file)
+    && day > 0 then
+    body =
+      downloadUrl
+        ("https://adventofcode.com/2025/day/" ++ toText day ++ "/input")
+    writeFileUtf8 file body
+    printLine ("Downloaded input file: " ++ fileName)
+  else ()
+  puzzle = readFileUtf8 file |> splitOnNewline
+  expected = getExpected day
+  (puzzle, expected)
+
+util.Part.toNat : Part -> Nat
+util.Part.toNat = cases Part n -> n
+
+util.Part.toText : Part -> Text
+util.Part.toText = cases Part n -> "Part " Text.++ Nat.toText n
+
+util.printPrepare : '{g} o ->{g, IO, Exception} o
+util.printPrepare f =
+  use Clock monotonic
+  use Int -
+  use Text ++
+  start = countMilliseconds monotonic()
+  result = f()
+  end = countMilliseconds monotonic()
+  d = milliseconds (end - start)
+  txt = "Preparation (took: " ++ Duration.toText d ++ ") "
+  printLine (alignLeftWith 45 ?. txt ++ "️✅")
+  result
+
+util.printSolution :
+  Part -> [Text] -> (a -> Text) -> '{g} a ->{g, IO, Exception} ()
+util.printSolution part expected conv f =
+  use Clock monotonic
+  use Text ++ ==
+  start = countMilliseconds monotonic()
+  result = f() |> conv
+  end = countMilliseconds monotonic()
+  d = milliseconds (end Int.- start)
+  n = Part.toNat part
+  exp = List.at (n Nat.- 1) expected
+  valid = match exp with
+    None   -> "❓"
+    Some e | e == result -> "️✅"
+    _      -> "❌"
+  sol =
+    Part.toText part
+      ++ ": "
+      ++ result
+      ++ " (took: "
+      ++ Duration.toText d
+      ++ ") "
+  printLine (alignLeftWith 45 ?. sol ++ valid)
+
+util.runDay : Nat -> '{g} t ->{g, IO, Exception} t
+util.runDay n main =
+  use Text ++
+  printLine ("====== Day " ++ Nat.toText n)
+  main()
+
+util.skipEmptyLines : [Text] -> [Text]
+util.skipEmptyLines lst =
+  List.filter (line -> Boolean.not (Text.isEmpty line)) lst
+
+util.textToList : Text -> [Nat]
+util.textToList t =
+  use Text ++
+  splitOnText "," t
+    |> List.map (v -> Nat.fromText v |> Optional.getOrBug ("?:" ++ v))
+
+util.toText : [Nat] -> Text
+util.toText lst = lst |> List.map Nat.toText |> Text.join ","
+
+---- Anything below this line is ignored by Unison.
+

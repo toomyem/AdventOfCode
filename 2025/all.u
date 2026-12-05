@@ -1,0 +1,14 @@
+{{ Run solutions for all days }}
+all : '{IO, Exception} ()
+all = do
+  runDay 1 day01.main
+  runDay 2 day02.main
+  runDay 3 day03.main
+  runDay 4 day04.main
+  runDay 5 day05.main
+  runDay 6 day06.main
+  runDay 7 day07.main
+  runDay 8 day08.main
+  runDay 9 day09.main
+  runDay 11 day11.main
+
